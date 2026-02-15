@@ -11,3 +11,5 @@
 #define ASYNCTCP_VERSION                                                     \
   "v" ASYNCTCP_VERSION_STR(ASYNCTCP_VERSION_MAJOR) "." ASYNCTCP_VERSION_STR( \
       ASYNCTCP_VERSION_MINOR) "." ASYNCTCP_VERSION_STR(ASYNCTCP_VERSION_PATCH)
+
+// <-- Make sure there is a blank line here at the end of the file.

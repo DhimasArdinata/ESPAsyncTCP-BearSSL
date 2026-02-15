@@ -32,13 +32,20 @@ struct BearSSL_SSL_CTX {
   // We will parse the chain into a vector of C structs ourselves
   std::vector<br_x509_certificate> chain_vector;
   BearSSL::PrivateKey* pk = nullptr;
+
+  // Add these members to hold the RAM copies
+  char* _cert_ram_copy = nullptr;
+  char* _key_ram_copy = nullptr;
+
   ~BearSSL_SSL_CTX();
 };
 
 struct tcp_ssl_pcb;
 
-typedef void (*tcp_ssl_data_cb_t)(void* arg, struct tcp_pcb* tcp, uint8_t* data, size_t len);
-typedef void (*tcp_ssl_handshake_cb_t)(void* arg, struct tcp_pcb* tcp, SSL* ssl);
+typedef void (*tcp_ssl_data_cb_t)(void* arg, struct tcp_pcb* tcp, uint8_t* data,
+                                  size_t len);
+typedef void (*tcp_ssl_handshake_cb_t)(void* arg, struct tcp_pcb* tcp,
+                                       SSL* ssl);
 typedef void (*tcp_ssl_error_cb_t)(void* arg, struct tcp_pcb* tcp, int8_t err);
 
 SSL_CTX* tcp_ssl_new_server_ctx(const char* cert, const char* private_key_file,

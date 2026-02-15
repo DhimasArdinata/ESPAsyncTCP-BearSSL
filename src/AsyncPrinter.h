@@ -28,46 +28,49 @@
 
 class AsyncPrinter;
 
-typedef std::function<void(void*, AsyncPrinter*, uint8_t*, size_t)> ApDataHandler;
+typedef std::function<void(void*, AsyncPrinter*, uint8_t*, size_t)>
+    ApDataHandler;
 typedef std::function<void(void*, AsyncPrinter*)> ApCloseHandler;
 
-class AsyncPrinter: public Print {
-  private:
-    AsyncClient *_client;
-    ApDataHandler _data_cb;
-    void *_data_arg;
-    ApCloseHandler _close_cb;
-    void *_close_arg;
-    cbuf *_tx_buffer;
-    size_t _tx_buffer_size;
+class AsyncPrinter : public Print {
+ private:
+  AsyncClient* _client;
+  ApDataHandler _data_cb;
+  void* _data_arg;
+  ApCloseHandler _close_cb;
+  void* _close_arg;
+  cbuf* _tx_buffer;
+  size_t _tx_buffer_size;
 
-    void _onConnect(AsyncClient *c);
-  public:
-    AsyncPrinter *next;
+  void _onConnect(AsyncClient* c);
 
-    AsyncPrinter();
-    AsyncPrinter(AsyncClient *client, size_t txBufLen = TCP_MSS);
-    virtual ~AsyncPrinter();
+ public:
+  AsyncPrinter* next;
 
-    int connect(IPAddress ip, uint16_t port);
-    int connect(const char *host, uint16_t port);
+  AsyncPrinter();
+  AsyncPrinter(AsyncClient* client, size_t txBufLen = TCP_MSS);
+  virtual ~AsyncPrinter();
 
-    void onData(ApDataHandler cb, void *arg);
-    void onClose(ApCloseHandler cb, void *arg);
+  int connect(IPAddress ip, uint16_t port);
+  int connect(const char* host, uint16_t port);
 
-    operator bool();
-    AsyncPrinter & operator=(const AsyncPrinter &other);
+  void onData(ApDataHandler cb, void* arg);
+  void onClose(ApCloseHandler cb, void* arg);
 
-    size_t write(uint8_t data);
-    size_t write(const uint8_t *data, size_t len);
+  operator bool();
+  AsyncPrinter(const AsyncPrinter& other) = delete;
+  AsyncPrinter& operator=(const AsyncPrinter& other) = delete;
 
-    bool connected();
-    void close();
+  size_t write(uint8_t data);
+  size_t write(const uint8_t* data, size_t len);
 
-    size_t _sendBuffer();
-    void _onData(void *data, size_t len);
-    void _on_close();
-    void _attachCallbacks();
+  bool connected();
+  void close();
+
+  size_t _sendBuffer();
+  void _onData(void* data, size_t len);
+  void _on_close();
+  void _attachCallbacks();
 };
 
 #endif /* ASYNCPRINTER_H_ */

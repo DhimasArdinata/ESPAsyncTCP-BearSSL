@@ -55,6 +55,10 @@ class ACErrorTracker;
 
 struct tcp_pcb;
 struct ip_addr;
+struct lwip_tcp_event_packet_t;
+
+// This declares a global function that will be defined in ESPAsyncTCP.cpp
+void _handle_async_event(lwip_tcp_event_packet_t* e);
 
 typedef std::function<void(void*, AsyncClient*)> AcConnectHandler;
 typedef std::function<void(void*, AsyncClient*, size_t len, uint32_t time)>
@@ -127,6 +131,7 @@ class AsyncTCP {
 
 class AsyncClient {
  protected:
+  friend void _handle_async_event(lwip_tcp_event_packet_t* e);
   friend class AsyncTCPbuffer;
   friend class AsyncServer;
   tcp_pcb* _pcb;
@@ -175,9 +180,9 @@ class AsyncClient {
   void _sent(std::shared_ptr<ACErrorTracker>& closeAbort, tcp_pcb* pcb,
              uint16_t len);
 #if LWIP_VERSION_MAJOR == 1
-  void _dns_found(struct ip_addr* ipaddr);
+  void _dns_found(ip_addr_t* ipaddr);
 #else
-  void _dns_found(const ip_addr* ipaddr);
+  void _dns_found(const ip_addr_t* ipaddr);
 #endif
   static err_t _s_poll(void* arg, struct tcp_pcb* tpcb);
   static err_t _s_recv(void* arg, struct tcp_pcb* tpcb, struct pbuf* pb,
@@ -196,12 +201,13 @@ class AsyncClient {
   static void _s_handshake(void* arg, struct tcp_pcb* tcp, SSL* ssl);
   static void _s_ssl_error(void* arg, struct tcp_pcb* tcp, int8_t err);
 #endif
-  std::shared_ptr<ACErrorTracker> getACErrorTracker(void) const {
-    return _errorTracker;
-  };
   void setCloseError(err_t e) const { _errorTracker->setCloseError(e); }
 
  public:
+  std::shared_ptr<ACErrorTracker> getACErrorTracker(void) const {
+    return _errorTracker;
+  };
+
   AsyncClient* prev;
   AsyncClient* next;
 
@@ -212,7 +218,8 @@ class AsyncClient {
 #endif
   ~AsyncClient();
 
-  AsyncClient& operator=(const AsyncClient& other);
+  AsyncClient(const AsyncClient& other) = delete;
+  AsyncClient& operator=(const AsyncClient& other) = delete;
   AsyncClient& operator+=(const AsyncClient& other);
 
   bool operator==(const AsyncClient& other);
@@ -314,11 +321,6 @@ class AsyncServer {
   AcConnectHandler _connect_cb;
   void* _connect_cb_arg;
 #if ASYNC_TCP_SSL_ENABLED
-  // REMOVE the old _pending, _file_cb, _file_cb_arg members if they are still
-  // there. struct pending_pcb * _pending; AcSSlFileHandler _file_cb; void*
-  // _file_cb_arg;
-
-  // ADD/RESTORE the _ssl_ctx member
   SSL_CTX* _ssl_ctx;
 #endif
 
@@ -331,6 +333,7 @@ class AsyncServer {
   void onSslFileRequest(AcSSlFileHandler cb, void* arg);
   void beginSecure(const char* cert, const char* private_key_file,
                    const char* password);
+  bool isSecure() const { return _ssl_ctx != nullptr; }
 #endif
   void begin();
   void end();
@@ -341,6 +344,7 @@ class AsyncServer {
   int getEventCount(size_t ee) const { return _event_count[ee]; }
 #endif
  protected:
+  friend void _handle_async_event(lwip_tcp_event_packet_t* e);
   err_t _accept(tcp_pcb* newpcb, err_t err);
   static err_t _s_accept(void* arg, tcp_pcb* newpcb, err_t err);
 #ifdef DEBUG_MORE
